@@ -18,8 +18,10 @@ const PORT = 3000;
 const JWT_SECRET = process.env.JWT_SECRET;
 
 if (!JWT_SECRET) {
-    console.error('FATAL: JWT_SECRET environment variable is missing.');
-    process.exit(1);
+    console.error('WARNING: JWT_SECRET environment variable is missing.');
+    if (!process.env.VERCEL) {
+        process.exit(1);
+    }
 }
 
 const authLimiter = rateLimit({
