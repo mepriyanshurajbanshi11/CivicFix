@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help & Support - CivicFix</title>
+    <meta name="description" content="CivicFix Help & Support — Learn how CivicFix works, FAQs, accessibility, privacy, and municipal support contacts.">
+
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#0284c7">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+
+    <link rel="stylesheet" href="style.css">
+    <script src="theme.js"></script>
+    <script src="icons.js"></script>
+</head>
+
+<body>
+<a href="#main-content" class="skip-link">Skip to help content</a>
+
+<div class="app-shell">
+
+    <!-- DESKTOP APP SIDEBAR -->
+    <aside class="app-sidebar" aria-label="Main Navigation">
+        <div>
+            <div class="sidebar-header">
+                <div class="sidebar-logo-icon" aria-hidden="true" data-icon="landmark"></div>
+                <div class="sidebar-brand-text">
+                    <h1>Civic<span>Fix</span></h1>
+                    <p>Smart Civic Issue Tracker</p>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="sidebar-link">
+                    <span class="sidebar-link-icon" data-icon="dashboard"></span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="issues.html" class="sidebar-link">
+                    <span class="sidebar-link-icon" data-icon="globe"></span>
+                    <span>Community Issues</span>
+                </a>
+                <a href="my-reports.html" class="sidebar-link">
+                    <span class="sidebar-link-icon" data-icon="reports"></span>
+                    <span>My Reports</span>
+                </a>
+                <a href="help.html" class="sidebar-link active">
+                    <span class="sidebar-link-icon" data-icon="lightbulb"></span>
+                    <span>Help & Support</span>
+                </a>
+                <a href="admin.html" class="sidebar-link" id="sidebarAdminLink" style="display: none;">
+                    <span class="sidebar-link-icon" data-icon="admin"></span>
+                    <span>Admin Panel</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user-card">
+                <div class="sidebar-user-avatar" id="sidebarUserAvatar">C</div>
+                <div class="sidebar-user-meta">
+                    <div class="sidebar-user-name" id="sidebarUserName">Citizen</div>
+                    <div class="sidebar-user-role" id="sidebarUserRole">CITIZEN</div>
+                </div>
+            </div>
+            <button type="button" id="sidebarLogoutBtn" class="location-button secondary btn-sidebar-logout">
+                <span data-icon="logout"></span>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- APP MAIN CONTENT WRAPPER -->
+    <div class="app-main">
+
+        <!-- MODERN TOPBAR -->
+        <header class="app-topbar">
+            <div class="topbar-actions" style="margin-left: auto;">
+                <a href="dashboard.html#wizardCard" class="btn-report-header">
+                    <span data-icon="plus"></span>
+                    <span>Report Issue</span>
+                </a>
+
+                <button
+                    type="button"
+                    id="themeToggleBtn"
+                    class="theme-toggle-btn"
+                    title="Switch Theme"
+                    aria-label="Toggle Light/Dark Mode"
+                >
+                    <span class="theme-icon" id="themeIcon" data-icon="moon"></span>
+                </button>
+
+                <div class="language-switcher" style="position: relative;">
+                    <span class="lang-icon" data-icon="globe" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted);"></span>
+                    <select id="languageSelect" title="Select Language" aria-label="Choose Language" style="padding-left: 32px;">
+                        <option value="en">English</option>
+                        <option value="hi">हिन्दी (Hindi)</option>
+                        <option value="bn">বাংলা (Bengali)</option>
+                        <option value="mr">मराठी (Marathi)</option>
+                        <option value="te">తెలుగు (Telugu)</option>
+                        <option value="ta">தமிழ் (Tamil)</option>
+                        <option value="gu">ગુજરાતી (Gujarati)</option>
+                        <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                        <option value="ur">اردو (Urdu)</option>
+                        <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                        <option value="ml">മലയാളം (Malayalam)</option>
+                        <option value="or">ଓଡ଼ିଆ (Odia)</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <!-- PAGE WORKSPACE -->
+        <main id="main-content" class="app-content">
+            <div class="page-intro">
+                <h1>Help &amp; Support</h1>
+                <p>Everything you need to know about reporting civic issues, tracking progress, and contacting support.</p>
+            </div>
+
+            <div class="help-layout">
+                <!-- LEFT SUB-MENU (About & Information) -->
+                <aside class="help-submenu-card" aria-label="About and Information">
+                    <h2 class="help-submenu-title">About &amp; Information</h2>
+                    <button type="button" class="help-tab-btn active" data-tab="about">
+                        <span>ℹ️</span><span>About Us &amp; Mission</span>
+                    </button>
+                    <button type="button" class="help-tab-btn" data-tab="how">
+                        <span>⚡</span><span>How CivicFix Works</span>
+                    </button>
+                    <button type="button" class="help-tab-btn" data-tab="faq">
+                        <span>❓</span><span>Frequently Asked Questions</span>
+                    </button>
+                    <button type="button" class="help-tab-btn" data-tab="contact">
+                        <span>📞</span><span>Contact Us &amp; Helplines</span>
+                    </button>
+                    <button type="button" class="help-tab-btn" data-tab="accessibility">
+                        <span>🌐</span><span>Accessibility</span>
+                    </button>
+                    <button type="button" class="help-tab-btn" data-tab="privacy">
+                        <span>🛡️</span><span>Privacy &amp; Terms</span>
+                    </button>
+                </aside>
+
+                <!-- RIGHT CONTENT PANEL -->
+                <section class="help-content-card">
+                    <div class="help-pane active" id="pane-about">
+                        <h2>About CivicFix &amp; Our Mission</h2>
+                        <p><strong>CivicFix</strong> is a smart citizen-to-municipality issue reporting platform built to make neighborhoods safer, cleaner, and more accountable.</p>
+                        <div class="help-info-grid">
+                            <div class="help-mini-box">
+                                <h3>🎯 Our Mission</h3>
+                                <p>Eliminate delays caused by vague addresses, duplicate complaints, and unverified reports by pairing every complaint with GPS coordinates and timestamped photo proof.</p>
+                            </div>
+                            <div class="help-mini-box">
+                                <h3>🌍 UN SDG Alignment</h3>
+                                <p>Supports <strong>SDG 11</strong> (Sustainable Cities), <strong>SDG 9</strong> (Resilient Infrastructure), <strong>SDG 16</strong> (Transparent Governance), and <strong>SDG 3</strong> (Public Health &amp; Safety).</p>
+                            </div>
+                        </div>
+                        <div class="help-mini-box" style="margin-top: 14px;">
+                            <h3>👥 Our Team</h3>
+                            <p>Developed as an academic mini-project to empower citizens and ward officers with real-time GIS mapping, AI photo verification, and 12-language accessibility.</p>
+                        </div>
+                    </div>
+
+                    <div class="help-pane" id="pane-how">
+                        <h2>How CivicFix Works (2-Step Snap &amp; Submit)</h2>
+                        <div class="help-steps-list">
+                            <div class="help-step-item">
+                                <span class="help-step-num">1</span>
+                                <div>
+                                    <strong>Snap or Upload Photo &amp; Auto-Fill Details</strong>
+                                    <p>Take a live photo or choose an image. CivicFix stamps your GPS coordinates and timestamp onto the photo, verifies it is a real civic hazard, and auto-fills the category, severity, and title (which you can edit anytime).</p>
+                                </div>
+                            </div>
+                            <div class="help-step-item">
+                                <span class="help-step-num">2</span>
+                                <div>
+                                    <strong>Confirm Location on Satellite Map &amp; Submit</strong>
+                                    <p>Your GPS location is detected automatically. Drag the pin on the Satellite/Street map if needed and click <strong>Submit Report</strong>. If a similar issue exists within 50 meters, you can upvote it to boost priority.</p>
+                                </div>
+                            </div>
+                            <div class="help-step-item">
+                                <span class="help-step-num">3</span>
+                                <div>
+                                    <strong>Track Resolution Progress</strong>
+                                    <p>Follow status badges across Community Issues and My Reports: <strong style="color:#ef4444;">OPEN</strong> → <strong style="color:#f59e0b;">IN PROGRESS</strong> → <strong style="color:#22c55e;">RESOLVED</strong>.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="help-pane" id="pane-faq">
+                        <h2>Frequently Asked Questions</h2>
+                        <details class="help-faq-item" open>
+                            <summary>Why was my uploaded photo rejected as invalid?</summary>
+                            <p>To prevent spam, CivicFix runs an AI check on uploaded photos. Close-up selfies, indoor furniture, or photos that clearly do not match the selected issue category are blocked. Make sure the road, garbage, streetlight, or water hazard is clearly visible.</p>
+                        </details>
+                        <details class="help-faq-item">
+                            <summary>My GPS location is slightly off. How do I fix it?</summary>
+                            <p>On Step 2 (Location), you can drag the red marker directly on the Satellite map, click anywhere on the map to move the pin, or type a landmark and click <strong>Find on Map</strong>.</p>
+                        </details>
+                        <details class="help-faq-item">
+                            <summary>Can I edit or delete a report I submitted?</summary>
+                            <p>Yes. Go to <strong>My Reports</strong> in the sidebar to edit or delete your own open reports.</p>
+                        </details>
+                        <details class="help-faq-item">
+                            <summary>How do I switch between Satellite and Street map views?</summary>
+                            <p>Use the layer icon in the top-right corner of any map to toggle between <strong>Satellite</strong> and <strong>Street</strong> views.</p>
+                        </details>
+                    </div>
+
+                    <div class="help-pane" id="pane-contact">
+                        <h2>Contact Us &amp; Civic Helplines</h2>
+                        <p>Need help with your account or want to reach municipal emergency services?</p>
+                        <div class="help-info-grid">
+                            <div class="help-mini-box">
+                                <h3>📧 Portal Support</h3>
+                                <p>Email: <strong>civicfix11@gmail.com</strong></p>
+                                <p>Response time: Within 24 hours</p>
+                            </div>
+                            <div class="help-mini-box">
+                                <h3>🚨 Civic Emergency Numbers</h3>
+                                <p>National Emergency: <strong>112</strong></p>
+                                <p>Municipal / Sanitation Helpline: <strong>1913</strong></p>
+                                <p>Electricity / Streetlight Fault: <strong>1912</strong></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="help-pane" id="pane-accessibility">
+                        <h2>Accessibility &amp; Inclusivity</h2>
+                        <div class="help-info-grid">
+                            <div class="help-mini-box">
+                                <h3>🌐 12 Indian Regional Languages</h3>
+                                <p>Use the language selector in the top bar anytime to translate the interface into English, हिन्दी, ಕನ್ನಡ, தமிழ், తెలుగు, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, മലയാളം, اردو, or ଓଡ଼ିଆ.</p>
+                            </div>
+                            <div class="help-mini-box">
+                                <h3>🌓 Light/Dark Mode &amp; Mobile PWA</h3>
+                                <p>Toggle Light/Dark mode from the top bar for comfortable viewing day or night, or install CivicFix on your phone's home screen as a Progressive Web App.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="help-pane" id="pane-privacy">
+                        <h2>Privacy Policy &amp; Terms of Use</h2>
+                        <div class="help-mini-box" style="margin-bottom: 12px;">
+                            <h3>🔒 Location &amp; Photo Privacy</h3>
+                            <p>GPS coordinates and uploaded photos are used strictly to pinpoint and verify public civic hazards. We never track your background location when you are not reporting an issue.</p>
+                        </div>
+                        <div class="help-mini-box">
+                            <h3>📜 Acceptable Use</h3>
+                            <p>Users agree to submit genuine civic infrastructure or sanitation reports only. Uploading unrelated personal photos, offensive content, or duplicate spam is prohibited.</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- MOBILE BOTTOM NAVIGATION -->
+<nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="dashboard.html" class="mobile-nav-btn">
+        <span class="mobile-nav-icon" data-icon="dashboard"></span>
+        <span>Report</span>
+    </a>
+    <a href="issues.html" class="mobile-nav-btn">
+        <span class="mobile-nav-icon" data-icon="globe"></span>
+        <span>Issues</span>
+    </a>
+    <a href="my-reports.html" class="mobile-nav-btn">
+        <span class="mobile-nav-icon" data-icon="reports"></span>
+        <span>My Reports</span>
+    </a>
+    <a href="help.html" class="mobile-nav-btn active">
+        <span class="mobile-nav-icon" data-icon="lightbulb"></span>
+        <span>Help</span>
+    </a>
+</nav>
+
+<script src="language.js"></script>
+<script>
+    (function initHelpPage() {
+        const user = JSON.parse(localStorage.getItem('civic_user') || '{}');
+        const nameEl = document.getElementById('sidebarUserName');
+        const roleEl = document.getElementById('sidebarUserRole');
+        const avatarEl = document.getElementById('sidebarUserAvatar');
+        const adminLink = document.getElementById('sidebarAdminLink');
+        const logoutBtn = document.getElementById('sidebarLogoutBtn');
+
+        if (user && user.name) {
+            if (nameEl) nameEl.textContent = user.name;
+            if (roleEl) roleEl.textContent = user.role || 'CITIZEN';
+            if (avatarEl) {
+                if (user.profile_photo) {
+                    avatarEl.innerHTML = `<img src="${user.profile_photo}" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.remove()">`;
+                } else {
+                    avatarEl.textContent = user.name.charAt(0).toUpperCase();
+                }
+            }
+            if (user.role === 'ADMIN' && adminLink) {
+                adminLink.style.display = 'flex';
+            }
+        }
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => {
+                localStorage.removeItem('civic_token');
+                localStorage.removeItem('civic_user');
+                window.location.href = 'index.html';
+            });
+        }
+
+        const tabBtns = document.querySelectorAll('.help-tab-btn');
+        const panes = document.querySelectorAll('.help-pane');
+        tabBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-tab');
+                tabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+                panes.forEach((p) => p.classList.toggle('active', p.id === `pane-${target}`));
+            });
+        });
+    })();
+</script>
+</body>
+</html>

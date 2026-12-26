@@ -9,6 +9,7 @@
     <meta name="description" content="CivicFix Issue Details — Review full description, GPS coordinates, verified evidence photos, and community comments.">
 
     <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#0284c7">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
 
@@ -48,9 +49,9 @@
                     <span class="sidebar-link-icon" data-icon="reports"></span>
                     <span>My Reports</span>
                 </a>
-                <a href="issues.html?view=map" class="sidebar-link">
-                    <span class="sidebar-link-icon" data-icon="map"></span>
-                    <span>City Map</span>
+                <a href="help.html" class="sidebar-link">
+                    <span class="sidebar-link-icon" data-icon="lightbulb"></span>
+                    <span>Help & Support</span>
                 </a>
                 <a href="admin.html" class="sidebar-link" id="sidebarAdminLink" style="display: none;">
                     <span class="sidebar-link-icon" data-icon="admin"></span>
@@ -79,17 +80,7 @@
 
         <!-- MODERN TOPBAR -->
         <header class="app-topbar">
-            <div class="topbar-search-box">
-                <span class="topbar-search-icon" data-icon="search"></span>
-                <input
-                    type="text"
-                    id="topbarSearchInput"
-                    class="topbar-search-input"
-                    placeholder="Search issues, roads, places..."
-                >
-            </div>
-
-            <div class="topbar-actions">
+            <div class="topbar-actions" style="margin-left: auto;">
                 <a href="dashboard.html#wizardCard" class="btn-report-header">
                     <span data-icon="plus"></span>
                     <span>Report Issue</span>
@@ -223,13 +214,13 @@
         <span class="mobile-nav-icon" data-icon="globe"></span>
         <span>Issues</span>
     </a>
-    <a href="issues.html?view=map" class="mobile-nav-btn">
-        <span class="mobile-nav-icon" data-icon="map"></span>
-        <span>Map</span>
-    </a>
     <a href="my-reports.html" class="mobile-nav-btn">
         <span class="mobile-nav-icon" data-icon="reports"></span>
         <span>My Reports</span>
+    </a>
+    <a href="help.html" class="mobile-nav-btn">
+        <span class="mobile-nav-icon" data-icon="lightbulb"></span>
+        <span>Help</span>
     </a>
 </nav>
 
@@ -239,7 +230,8 @@
 </a>
 
 <script src="language.js"></script>
-<script src="issue.js"></script>
+<script src="assign-modal.js"></script>
+<script src="issue.js?v=2.0"></script>
 
 </body>
 

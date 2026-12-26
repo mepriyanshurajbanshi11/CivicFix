@@ -9,6 +9,7 @@
     <meta name="description" content="CivicFix Admin Dashboard — Municipal triage, KPI metrics, issue assignment, and resolution analytics.">
 
     <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <meta name="theme-color" content="#0284c7">
     <link rel="apple-touch-icon" href="/icons/icon-192.png">
 
@@ -44,9 +45,9 @@
                     <span class="sidebar-link-icon" data-icon="globe"></span>
                     <span>Community Issues</span>
                 </a>
-                <a href="issues.html?view=map" class="sidebar-link" id="sidebarMapLink">
-                    <span class="sidebar-link-icon" data-icon="map"></span>
-                    <span>City Map</span>
+                <a href="help.html" class="sidebar-link">
+                    <span class="sidebar-link-icon" data-icon="lightbulb"></span>
+                    <span>Help & Support</span>
                 </a>
             </nav>
         </div>
@@ -140,7 +141,6 @@
                         </div>
                         <button type="button" id="adminOverviewButton"><span data-icon="admin"></span> <span>Admin Overview</span></button>
                         <button type="button" id="communityButton"><span data-icon="globe"></span> <span>Community Issues</span></button>
-                        <button type="button" id="cityMapButton"><span data-icon="map"></span> <span>City Map</span></button>
                         <button type="button" id="logoutButton" class="logout-button"><span data-icon="logout"></span> <span>Logout</span></button>
                     </div>
                 </div>
@@ -302,14 +302,15 @@
         <span class="mobile-nav-icon" data-icon="globe"></span>
         <span>Issues</span>
     </a>
-    <a href="issues.html?view=map" class="mobile-nav-btn">
-        <span class="mobile-nav-icon" data-icon="map"></span>
-        <span>City Map</span>
+    <a href="help.html" class="mobile-nav-btn">
+        <span class="mobile-nav-icon" data-icon="lightbulb"></span>
+        <span>Help</span>
     </a>
 </nav>
 
 <script src="language.js"></script>
-<script src="admin.js"></script>
+<script src="assign-modal.js"></script>
+<script src="admin.js?v=2.0"></script>
 
 </body>
 

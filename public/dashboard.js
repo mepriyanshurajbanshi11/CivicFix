@@ -403,9 +403,20 @@ function initReportMap(initialLat, initialLng, accuracy) {
             zoomControl: true
         }).setView([defaultLat, defaultLng], zoomLevel);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+        });
+
+        const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
+        });
+
+        satelliteLayer.addTo(reportMap);
+        L.control.layers({
+            'Satellite': satelliteLayer,
+            'Street': streetLayer
         }).addTo(reportMap);
 
         if (hasCoords) {
@@ -1076,22 +1087,459 @@ function stampWatermark(sourceElement, sourceWidth, sourceHeight) {
                         src="${previewUrl}"
                         alt="Watermarked Evidence"
                         style="
-                            width: 100%;
-                            max-width: 320px;
-                            height: 200px;
+                            width: auto;
+                            max-width: 100%;
+                            max-height: 280px;
+                            height: auto;
                             border-radius: 12px;
-                            object-fit: cover;
                             border: 2px solid var(--primary);
                             display: block;
                         "
                     >
-                    <span class="watermark-badge">
-                        ✅ Stamped: GPS & Verification Timestamp
-                    </span>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px;">
+                        <span class="watermark-badge" style="margin-top:0;">
+                            ✅ Stamped: GPS & Verification Timestamp
+                        </span>
+                        <button type="button" id="clearEvidenceBtn" style="padding:4px 10px; font-size:12px; font-weight:600; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer;">
+                            🗑️ Remove / Retake
+                        </button>
+                    </div>
                 </div>
             `;
+
+            const clearBtn = document.getElementById('clearEvidenceBtn');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    activeEvidenceBlob = null;
+                    isEvidenceRejected = false;
+                    if (issuePhoto) issuePhoto.value = '';
+                    photoPreview.innerHTML = '';
+                    const aiBox = document.getElementById('aiAnalysisBox');
+                    if (aiBox) { aiBox.style.display = 'none'; aiBox.innerHTML = ''; }
+                });
+            }
         }
+
+        analyzeIssueImage(blob);
     }, 'image/jpeg', 0.92);
+}
+
+let lastAiAnalysis = null;
+let isEvidenceRejected = false;
+let cocoModelPromise = null;
+let mobileNetPromise = null;
+
+const CATEGORY_LABELS = {
+    ROAD_DAMAGE: 'Road Damage',
+    POTHOLE: 'Pothole',
+    STREETLIGHT: 'Broken Street Light',
+    GARBAGE: 'Garbage Pile / Sanitation',
+    DRAINAGE: 'Drainage Overflow',
+    WATER_LEAK: 'Water Leakage',
+    OTHER: 'Other Hazard'
+};
+
+const STRICT_INDOOR_CLASSES = new Set([
+    'bed', 'couch', 'laptop', 'tv', 'dining table', 'chair', 'cell phone'
+]);
+
+const GARBAGE_HINT_CLASSES = new Set([
+    'bottle', 'cup', 'wine glass', 'bowl', 'banana', 'apple', 'orange'
+]);
+
+function getLocalVisionModel() {
+    if (typeof cocoSsd === 'undefined') return null;
+    if (!cocoModelPromise) {
+        cocoModelPromise = cocoSsd.load();
+    }
+    return cocoModelPromise;
+}
+
+function getMobileNetModel() {
+    if (typeof mobilenet === 'undefined') return null;
+    if (!mobileNetPromise) {
+        mobileNetPromise = mobilenet.load({ version: 2, alpha: 1.0 });
+    }
+    return mobileNetPromise;
+}
+
+function inferCategoryFromMobileNet(preds) {
+    // Only use unambiguous, high-confidence MobileNet classes so potholes/asphalt
+    // are never misclassified as seashore/water leakage.
+    const top2 = preds.slice(0, 2);
+    const joined = top2.map((p) => p.className.toLowerCase()).join(' | ');
+    const topProb = top2[0] ? top2[0].probability : 0.65;
+
+    if (/\b(ashcan|trash can|garbage truck|dumpster|plastic bag|carton)\b/.test(joined)) {
+        return { category: 'GARBAGE', confidence: Math.max(0.7, topProb), label: top2[0]?.className || 'waste/bin' };
+    }
+    if (/\b(traffic light|street sign|spotlight|streetlamp)\b/.test(joined)) {
+        return { category: 'STREETLIGHT', confidence: Math.max(0.65, topProb), label: top2[0]?.className || 'street light' };
+    }
+    return null;
+}
+
+async function runLocalTensorFlowCheck(blob) {
+    const modelPromise = getLocalVisionModel();
+    const mnPromise = getMobileNetModel();
+    if (!modelPromise && !mnPromise) return null;
+
+    const [model, mnModel] = await Promise.all([
+        modelPromise || Promise.resolve(null),
+        mnPromise || Promise.resolve(null)
+    ]);
+
+    const objectUrl = URL.createObjectURL(blob);
+
+    try {
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = objectUrl;
+        });
+
+        // Quick brightness & variance check to reject pitch-black, pure-white, or blank frames
+        try {
+            const sampleCanvas = document.createElement('canvas');
+            sampleCanvas.width = 64;
+            sampleCanvas.height = 64;
+            const sCtx = sampleCanvas.getContext('2d');
+            sCtx.drawImage(img, 0, 0, 64, 64);
+            const pixels = sCtx.getImageData(0, 0, 64, 64).data;
+            let sum = 0;
+            let sumSq = 0;
+            const count = 64 * 64;
+            for (let i = 0; i < pixels.length; i += 4) {
+                const lum = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+                sum += lum;
+                sumSq += lum * lum;
+            }
+            const mean = sum / count;
+            const stdDev = Math.sqrt(Math.max(0, sumSq / count - mean * mean));
+
+            if (mean < 20 || mean > 248 || stdDev < 8) {
+                return {
+                    isValidCivicIssue: false,
+                    category: 'OTHER',
+                    severity: 'LOW',
+                    title: '',
+                    description: '',
+                    confidence: 0.95,
+                    reason: 'Photo appears too dark, overexposed, or blank.'
+                };
+            }
+        } catch (e) {
+            // Ignore canvas sampling errors and continue to object detection
+        }
+
+        const imgArea = Math.max(1, (img.naturalWidth || 1) * (img.naturalHeight || 1));
+        const predictions = model ? await model.detect(img) : [];
+
+        const hasOutdoorVehicleOrLight = predictions.some(
+            (p) => ['car', 'truck', 'motorcycle', 'bicycle', 'traffic light', 'fire hydrant', 'stop sign'].includes(p.class) && p.score >= 0.45
+        );
+
+        // Only reject "person" if they occupy a dominant portion of the frame (>= 30% area, e.g. selfie/portrait)
+        // so passersby or a leg near a pothole/bin are NOT rejected.
+        const dominantPerson = predictions.find((p) => {
+            if (p.class !== 'person' || p.score < 0.55) return false;
+            const [, , bw, bh] = p.bbox || [0, 0, 0, 0];
+            const areaRatio = (bw * bh) / imgArea;
+            return areaRatio >= 0.30;
+        });
+
+        if (dominantPerson && !hasOutdoorVehicleOrLight) {
+            return {
+                isValidCivicIssue: false,
+                category: 'OTHER',
+                severity: 'LOW',
+                title: '',
+                description: '',
+                confidence: dominantPerson.score,
+                reason: `Detected a close-up person (${Math.round(dominantPerson.score * 100)}% confidence), which does not appear to be a civic issue.`
+            };
+        }
+
+        // Reject clear indoor furniture / screens (>= 55%) unless outdoor vehicles/traffic signs are present
+        // (Never reject silhouettes like "bird" which COCO-SSD confuses with streetlights)
+        const indoorObj = predictions.find(
+            (p) => STRICT_INDOOR_CLASSES.has(p.class) && p.score >= 0.55
+        );
+
+        if (indoorObj && !hasOutdoorVehicleOrLight) {
+            return {
+                isValidCivicIssue: false,
+                category: 'OTHER',
+                severity: 'LOW',
+                title: '',
+                description: '',
+                confidence: indoorObj.score,
+                reason: `Detected "${indoorObj.class}" (${Math.round(indoorObj.score * 100)}% confidence), which looks like an indoor object rather than a civic issue.`
+            };
+        }
+
+        const garbageHint = predictions.find(
+            (p) => GARBAGE_HINT_CLASSES.has(p.class) && p.score >= 0.45
+        );
+        if (garbageHint) {
+            return {
+                isValidCivicIssue: true,
+                category: 'GARBAGE',
+                severity: 'MEDIUM',
+                title: 'Waste / litter spotted in area',
+                description: `Detected discarded items (${garbageHint.class}) in the uploaded photo.`,
+                confidence: garbageHint.score,
+                reason: `Local AI detected "${garbageHint.class}" (${Math.round(garbageHint.score * 100)}%).`
+            };
+        }
+
+        if (mnModel) {
+            const mnPreds = await mnModel.classify(img, 3);
+            const inferred = inferCategoryFromMobileNet(mnPreds);
+            if (inferred) {
+                return {
+                    isValidCivicIssue: true,
+                    category: inferred.category,
+                    severity: 'MEDIUM',
+                    title: `${CATEGORY_LABELS[inferred.category] || inferred.category} issue`,
+                    description: `Local AI identified visual features matching ${inferred.label}.`,
+                    confidence: inferred.confidence,
+                    reason: `Local AI classified scene as "${inferred.label}" (${CATEGORY_LABELS[inferred.category]}).`
+                };
+            }
+        }
+
+        const top = predictions[0];
+        return {
+            isValidCivicIssue: true,
+            category: '',
+            severity: '',
+            title: '',
+            description: '',
+            confidence: top ? top.score : 0.85,
+            reason: 'Photo accepted for civic issue reporting.'
+        };
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
+function renderAiResult(aiBox, analysis, sourceLabel) {
+    lastAiAnalysis = analysis;
+    const pct = Math.round((analysis.confidence || 0.75) * 100);
+    const selectedCategory = document.getElementById('category')?.value || '';
+
+    if (!analysis.isValidCivicIssue) {
+        isEvidenceRejected = true;
+        activeEvidenceBlob = null;
+        if (issuePhoto) issuePhoto.value = '';
+
+        aiBox.className = 'ai-analysis-box error';
+        aiBox.innerHTML = '';
+
+        const header = document.createElement('div');
+        header.className = 'ai-analysis-header';
+        header.textContent = `❌ Invalid image! Please take another photo (${pct}% confidence)`;
+
+        const reason = document.createElement('div');
+        reason.className = 'ai-analysis-reason';
+        reason.textContent = (analysis.reason ? `${analysis.reason} ` : '') +
+            'Only civic issues (pothole, road damage, garbage, broken streetlight, drainage, or water leak) are accepted.';
+
+        aiBox.appendChild(header);
+        aiBox.appendChild(reason);
+        return;
+    }
+
+    // Check if detected category mismatches the user's selected category
+    const isRoadGroup = (c) => c === 'POTHOLE' || c === 'ROAD_DAMAGE';
+    const categoriesMatch =
+        !selectedCategory ||
+        selectedCategory === 'OTHER' ||
+        !analysis.category ||
+        analysis.category === 'OTHER' ||
+        selectedCategory === analysis.category ||
+        (isRoadGroup(selectedCategory) && isRoadGroup(analysis.category));
+
+    if (!categoriesMatch) {
+        isEvidenceRejected = true;
+        activeEvidenceBlob = null;
+        if (issuePhoto) issuePhoto.value = '';
+
+        const selectedName = CATEGORY_LABELS[selectedCategory] || selectedCategory;
+        const detectedName = CATEGORY_LABELS[analysis.category] || analysis.category;
+
+        aiBox.className = 'ai-analysis-box error';
+        aiBox.innerHTML = '';
+
+        const header = document.createElement('div');
+        header.className = 'ai-analysis-header';
+        header.textContent = `❌ Image does not match selected issue "${selectedName}"`;
+
+        const reason = document.createElement('div');
+        reason.className = 'ai-analysis-reason';
+        reason.textContent = `The uploaded photo looks like "${detectedName}" (${pct}% confidence), not "${selectedName}". Please upload a matching photo or switch the category.`;
+
+        const actions = document.createElement('div');
+        actions.className = 'ai-analysis-actions';
+
+        const switchBtn = document.createElement('button');
+        switchBtn.type = 'button';
+        switchBtn.className = 'ai-apply-btn';
+        switchBtn.textContent = `Switch Category to "${detectedName}" & Re-upload`;
+        switchBtn.addEventListener('click', () => {
+            const catEl = document.getElementById('category');
+            if (catEl) catEl.value = analysis.category;
+            switchBtn.textContent = `✅ Category switched to ${detectedName} — please re-select photo`;
+            switchBtn.disabled = true;
+        });
+
+        actions.appendChild(switchBtn);
+        aiBox.appendChild(header);
+        aiBox.appendChild(reason);
+        aiBox.appendChild(actions);
+        return;
+    }
+
+    const catEl = document.getElementById('category');
+    const chosenCat = analysis.category || (catEl ? catEl.value : '');
+    const catName = CATEGORY_LABELS[chosenCat] || 'Civic Hazard';
+    const addrVal = document.getElementById('address')?.value?.trim() || '';
+    const shortAddr = addrVal ? addrVal.split(',')[0].trim() : '';
+
+    // Ensure all fields have sensible auto-filled values when valid
+    const enrichedAnalysis = {
+        ...analysis,
+        category: chosenCat,
+        severity: analysis.severity || document.getElementById('severity')?.value || 'MEDIUM',
+        title: analysis.title || (shortAddr ? `${catName} near ${shortAddr}` : `${catName} reported`),
+        description: analysis.description || `Reported ${catName.toLowerCase()} with geotagged photo evidence.`
+    };
+
+    lastAiAnalysis = enrichedAnalysis;
+    applyAiSuggestions(enrichedAnalysis, true);
+    aiBox.className = 'ai-analysis-box success';
+    aiBox.innerHTML = '';
+
+    const header = document.createElement('div');
+    header.className = 'ai-analysis-header';
+    header.textContent = analysis.category
+        ? `🤖 ${sourceLabel}: ${CATEGORY_LABELS[analysis.category] || analysis.category} • Severity: ${analysis.severity || 'MEDIUM'} (${pct}% confidence)`
+        : `✅ ${sourceLabel}: Valid photo accepted`;
+
+    const reason = document.createElement('div');
+    reason.className = 'ai-analysis-reason';
+    reason.textContent = analysis.reason || analysis.title || 'Issue details verified from photo.';
+
+    aiBox.appendChild(header);
+    aiBox.appendChild(reason);
+
+    if (analysis.category || analysis.title || analysis.description) {
+        const actions = document.createElement('div');
+        actions.className = 'ai-analysis-actions';
+
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.className = 'ai-apply-btn';
+        applyBtn.textContent = '✨ Apply AI Suggestions to Form';
+        applyBtn.addEventListener('click', () => {
+            applyAiSuggestions(lastAiAnalysis, true);
+            applyBtn.textContent = '✅ Applied to Form';
+            setTimeout(() => {
+                applyBtn.textContent = '✨ Apply AI Suggestions to Form';
+            }, 1500);
+        });
+
+        actions.appendChild(applyBtn);
+        aiBox.appendChild(actions);
+    }
+}
+
+function syncSeverityUI(severityValue) {
+    const severitySelect = document.getElementById('severity');
+    if (severitySelect) severitySelect.value = severityValue;
+    document.querySelectorAll('.severity-pill-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.val === severityValue);
+    });
+}
+
+function applyAiSuggestions(analysis, forceOverwrite = false) {
+    if (!analysis || !analysis.isValidCivicIssue) return;
+
+    const categoryEl = document.getElementById('category');
+    const titleEl = document.getElementById('title');
+    const descEl = document.getElementById('description');
+
+    if (categoryEl && (forceOverwrite || !categoryEl.value)) {
+        categoryEl.value = analysis.category;
+    }
+    if (forceOverwrite || !titleEl?.value.trim()) {
+        if (titleEl && analysis.title) titleEl.value = analysis.title;
+    }
+    if (forceOverwrite || !descEl?.value.trim()) {
+        if (descEl && analysis.description) descEl.value = analysis.description;
+    }
+    if (analysis.severity) {
+        syncSeverityUI(analysis.severity);
+    }
+}
+
+async function analyzeIssueImage(blob) {
+    const aiBox = document.getElementById('aiAnalysisBox');
+    if (!aiBox || !blob) return;
+
+    lastAiAnalysis = null;
+    isEvidenceRejected = false;
+    aiBox.style.display = 'block';
+    aiBox.className = 'ai-analysis-box loading';
+    aiBox.innerHTML = '<span>🔍 Analyzing photo with AI to identify the issue...</span>';
+
+    try {
+        const formData = new FormData();
+        formData.append('image', blob, 'evidence.jpg');
+
+        const res = await fetch(`${API_URL}/analyze-image`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            },
+            body: formData
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.enabled && data.analysis) {
+            renderAiResult(aiBox, data.analysis, 'AI Detected');
+            return;
+        }
+
+        // Fallback to zero-key in-browser TensorFlow.js (COCO-SSD)
+        aiBox.className = 'ai-analysis-box loading';
+        aiBox.innerHTML = '<span>🔍 Running local AI photo check (TensorFlow.js)...</span>';
+
+        const localResult = await runLocalTensorFlowCheck(blob);
+        if (localResult) {
+            renderAiResult(aiBox, localResult, 'Local AI');
+            return;
+        }
+
+        aiBox.className = 'ai-analysis-box info';
+        aiBox.style.display = 'block';
+        aiBox.innerHTML = '';
+        const infoHeader = document.createElement('div');
+        infoHeader.className = 'ai-analysis-header';
+        infoHeader.textContent = 'ℹ️ AI Image Verification is loading or unavailable';
+        const infoMsg = document.createElement('div');
+        infoMsg.className = 'ai-analysis-reason';
+        infoMsg.textContent = data.message || 'You can continue filling the form manually.';
+        aiBox.appendChild(infoHeader);
+        aiBox.appendChild(infoMsg);
+    } catch (err) {
+        console.warn('AI image analysis skipped:', err.message);
+        aiBox.style.display = 'none';
+        aiBox.innerHTML = '';
+    }
 }
 
 /**
@@ -1104,6 +1552,13 @@ if (issuePhoto) {
         if (!file) {
             activeEvidenceBlob = null;
             if (photoPreview) photoPreview.innerHTML = '';
+    const aiBox = document.getElementById('aiAnalysisBox');
+    if (aiBox) {
+        aiBox.style.display = 'none';
+        aiBox.innerHTML = '';
+    }
+    lastAiAnalysis = null;
+    isEvidenceRejected = false;
             return;
         }
 
@@ -1112,6 +1567,13 @@ if (issuePhoto) {
             issuePhoto.value = '';
             activeEvidenceBlob = null;
             if (photoPreview) photoPreview.innerHTML = '';
+    const aiBox = document.getElementById('aiAnalysisBox');
+    if (aiBox) {
+        aiBox.style.display = 'none';
+        aiBox.innerHTML = '';
+    }
+    lastAiAnalysis = null;
+    isEvidenceRejected = false;
             return;
         }
 
@@ -1120,6 +1582,13 @@ if (issuePhoto) {
             issuePhoto.value = '';
             activeEvidenceBlob = null;
             if (photoPreview) photoPreview.innerHTML = '';
+    const aiBox = document.getElementById('aiAnalysisBox');
+    if (aiBox) {
+        aiBox.style.display = 'none';
+        aiBox.innerHTML = '';
+    }
+    lastAiAnalysis = null;
+    isEvidenceRejected = false;
             return;
         }
 
@@ -1277,6 +1746,13 @@ function resetIssueForm() {
     if (latitudeInput) latitudeInput.value = '';
     if (longitudeInput) longitudeInput.value = '';
     if (photoPreview) photoPreview.innerHTML = '';
+    const aiBox = document.getElementById('aiAnalysisBox');
+    if (aiBox) {
+        aiBox.style.display = 'none';
+        aiBox.innerHTML = '';
+    }
+    lastAiAnalysis = null;
+    isEvidenceRejected = false;
     if (accuracyBadge) accuracyBadge.style.display = 'none';
     if (reportAccuracyCircle) {
         reportAccuracyCircle.remove();
@@ -1299,9 +1775,13 @@ async function submitIssue(event, force = false) {
     if (event) {
         event.preventDefault();
     }
+    if (isEvidenceRejected) {
+        alert('Invalid image! Please take or upload another photo showing a valid civic issue.');
+        return;
+    }
 
     const category = document.getElementById('category').value;
-    const title = document.getElementById('title').value.trim();
+    let title = document.getElementById('title').value.trim();
     const description = document.getElementById('description').value.trim();
     const severity = document.getElementById('severity').value;
     const address = addressInput ? addressInput.value.trim() : '';
@@ -1314,8 +1794,11 @@ async function submitIssue(event, force = false) {
     }
 
     if (!title) {
-        alert('Please enter an issue title.');
-        return;
+        const catLabel = (typeof CATEGORY_LABELS !== 'undefined' && CATEGORY_LABELS[category]) || category;
+        const shortAddr = address ? address.split(',')[0].trim() : '';
+        title = shortAddr ? `${catLabel} near ${shortAddr}`.slice(0, 150) : `${catLabel} Issue`;
+        const titleInput = document.getElementById('title');
+        if (titleInput) titleInput.value = title;
     }
 
     if (!address) {
@@ -1600,6 +2083,70 @@ function showProfileMessage(
 // OPEN PROFILE MODAL
 // =========================
 
+let removeProfilePhotoFlag = false;
+let selectedPresetAvatar = null;
+
+const PRESET_AVATARS = [
+    { url: '/avatars/boy.svg', label: 'Boy' },
+    { url: '/avatars/man-beard.svg', label: 'Man (Beard)' },
+    { url: '/avatars/man-clean.svg', label: 'Man' },
+    { url: '/avatars/girl.svg', label: 'Girl' },
+    { url: '/avatars/lady.svg', label: 'Lady' },
+    { url: '/avatars/old-man.svg', label: 'Old Man' },
+    { url: '/avatars/old-woman.svg', label: 'Old Woman' }
+];
+
+function renderAvatarPicker() {
+    if (!profilePhotoInput || !profilePhotoInput.parentElement) return;
+    let picker = document.getElementById('avatarPickerContainer');
+    if (!picker) {
+        picker = document.createElement('div');
+        picker.id = 'avatarPickerContainer';
+        picker.className = 'avatar-picker-container';
+        profilePhotoInput.parentElement.appendChild(picker);
+    }
+
+    picker.innerHTML = `
+        <div class="avatar-picker-label">Or choose a quick avatar:</div>
+        <div class="avatar-picker-grid">
+            ${PRESET_AVATARS.map((av) => `
+                <button
+                    type="button"
+                    class="avatar-choice-btn ${selectedPresetAvatar === av.url ? 'active' : ''}"
+                    data-avatar="${av.url}"
+                    title="${av.label}"
+                >
+                    <img src="${av.url}" alt="${av.label}">
+                    <span>${av.label}</span>
+                </button>
+            `).join('')}
+        </div>
+    `;
+
+    picker.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            selectedPresetAvatar = btn.getAttribute('data-avatar');
+            removeProfilePhotoFlag = false;
+            if (profilePhotoInput) profilePhotoInput.value = '';
+            picker.querySelectorAll('.avatar-choice-btn').forEach((b) =>
+                b.classList.toggle('active', b === btn)
+            );
+            if (profilePhotoPreview) {
+                profilePhotoPreview.innerHTML = `
+                    <img
+                        src="${selectedPresetAvatar}"
+                        alt="Selected Avatar"
+                        style="width:80px;height:80px;object-fit:cover;border-radius:50%;border:2px solid var(--primary);"
+                    >
+                    <div style="margin-top:6px;font-size:12px;color:var(--primary);font-weight:600;">
+                        Selected avatar: ${btn.getAttribute('title')}
+                    </div>
+                `;
+            }
+        });
+    });
+}
+
 if (editProfileButton) {
 
     editProfileButton.addEventListener(
@@ -1617,6 +2164,11 @@ if (editProfileButton) {
             if (profilePhotoInput) {
                 profilePhotoInput.value = '';
             }
+            removeProfilePhotoFlag = false;
+            selectedPresetAvatar = (user.profile_photo && user.profile_photo.startsWith('/avatars/'))
+                ? user.profile_photo
+                : null;
+            renderAvatarPicker();
 
 
             if (
@@ -1629,6 +2181,7 @@ if (editProfileButton) {
                         <img
                             src="${user.profile_photo}"
                             alt="Current profile photo"
+                            onerror="this.style.display='none'"
                             style="
                                 width:80px;
                                 height:80px;
@@ -1647,7 +2200,37 @@ if (editProfileButton) {
                         >
                             Current photo
                         </div>
+                        <button
+                            type="button"
+                            id="removeProfilePhotoBtn"
+                            style="
+                                margin-top:8px;
+                                padding:5px 12px;
+                                font-size:12px;
+                                font-weight:600;
+                                border-radius:6px;
+                                border:1px solid #dc2626;
+                                background:rgba(220,38,38,0.1);
+                                color:#f87171;
+                                cursor:pointer;
+                            "
+                        >
+                            🗑️ Remove Photo
+                        </button>
                     `;
+
+                    const removeBtn = document.getElementById('removeProfilePhotoBtn');
+                    if (removeBtn) {
+                        removeBtn.addEventListener('click', () => {
+                            removeProfilePhotoFlag = true;
+                            if (profilePhotoInput) profilePhotoInput.value = '';
+                            profilePhotoPreview.innerHTML = `
+                                <div style="margin-top:6px; font-size:12px; color:#f59e0b; font-weight:600;">
+                                    Profile photo marked for removal. Click "Save Changes" to confirm.
+                                </div>
+                            `;
+                        });
+                    }
 
                 } else {
 
@@ -1701,6 +2284,9 @@ if (profilePhotoInput) {
     profilePhotoInput.addEventListener(
         'change',
         () => {
+            removeProfilePhotoFlag = false;
+            selectedPresetAvatar = null;
+            document.querySelectorAll('.avatar-choice-btn').forEach((b) => b.classList.remove('active'));
 
             const file =
                 profilePhotoInput.files[0];
@@ -1886,6 +2472,14 @@ if (saveProfileButton) {
                     'profilePhoto',
                     profilePhotoInput.files[0]
                 );
+
+            } else if (selectedPresetAvatar) {
+
+                formData.append('presetAvatar', selectedPresetAvatar);
+
+            } else if (removeProfilePhotoFlag) {
+
+                formData.append('removePhoto', 'true');
 
             }
 
@@ -2141,30 +2735,28 @@ function escapeHTML(value) {
     }
     loadDashboardKpis();
 
-    // 3. 4-Step Wizard Stepper Controller
+    // 3. 2-Step Snap & Submit Wizard Controller
     let currentStep = 1;
-    const totalSteps = 4;
+    const totalSteps = 2;
 
     async function goToStep(step) {
         if (step < 1 || step > totalSteps) return;
 
-        // Validation before moving forward from Step 1
+        // Validation before moving forward from Step 1 (Photo & Details)
         if (step > 1 && currentStep === 1) {
+            if (isEvidenceRejected) {
+                alert('Invalid image! Please take or upload another photo matching your selected issue.');
+                return;
+            }
             const cat = document.getElementById('category');
-            const tit = document.getElementById('title');
             if (!cat.value) {
                 alert('Please select an issue category.');
                 cat.focus();
                 return;
             }
-            if (!tit.value.trim()) {
-                alert('Please enter an issue title.');
-                tit.focus();
-                return;
-            }
         }
 
-        // Initialize & resize map when entering Step 2
+        // Initialize & resize map when entering Step 2 (Location & Submit)
         if (step === 2) {
             setTimeout(() => {
                 const lat = document.getElementById('latitude');
@@ -2182,78 +2774,6 @@ function escapeHTML(value) {
                     }
                 }
             }, 200);
-        }
-
-        // Validation before moving forward from Step 2
-        if (step > 2 && currentStep === 2) {
-            const addr = document.getElementById('address');
-            if (!addr || !addr.value.trim()) {
-                alert('Please provide a location address or use GPS location.');
-                if (addr) addr.focus();
-                return;
-            }
-
-            const lat = document.getElementById('latitude');
-            const lon = document.getElementById('longitude');
-            const latVal = lat ? parseFloat(lat.value) : NaN;
-            const lonVal = lon ? parseFloat(lon.value) : NaN;
-
-            if (isNaN(latVal) || isNaN(lonVal) || latVal < -90 || latVal > 90 || lonVal < -180 || lonVal > 180 || (latVal === 0 && lonVal === 0)) {
-                if (locationMessage) {
-                    locationMessage.textContent = 'Resolving coordinates for your address...';
-                }
-                try {
-                    const geocoded = await searchAddress(addr.value.trim());
-                    const gLat = parseFloat(geocoded.latitude);
-                    const gLon = parseFloat(geocoded.longitude);
-                    if (lat) lat.value = gLat.toFixed(7);
-                    if (lon) lon.value = gLon.toFixed(7);
-                    if (addr) addr.value = geocoded.address;
-                    initReportMap(gLat, gLon, null);
-                    updateAccuracyDisplay(null, gLat, gLon, 'search');
-                    if (locationMessage) {
-                        locationMessage.innerHTML =
-                            `✓ Location verified on map.<br><small>Coordinates: ${gLat.toFixed(6)}, ${gLon.toFixed(6)}</small>`;
-                    }
-                } catch (err) {
-                    alert('Could not determine coordinates for this address. Please click on the map to place the pin or click "Find on Map".');
-                    initReportMap();
-                    return;
-                }
-            }
-        }
-
-        // Update Review Summary if entering Step 4
-        if (step === 4) {
-            const catVal = document.getElementById('category').value;
-            const titVal = document.getElementById('title').value;
-            const sevVal = document.getElementById('severity').value;
-            const addrVal = document.getElementById('address').value;
-            const latVal = document.getElementById('latitude').value;
-            const lngVal = document.getElementById('longitude').value;
-            const photoInput = document.getElementById('issuePhoto');
-
-            const revCat = document.getElementById('reviewCategory');
-            const revTit = document.getElementById('reviewTitle');
-            const revSev = document.getElementById('reviewSeverity');
-            const revAddr = document.getElementById('reviewAddress');
-            const revCoords = document.getElementById('reviewCoords');
-            const revPhoto = document.getElementById('reviewPhotoStatus');
-
-            if (revCat) revCat.textContent = catVal || '-';
-            if (revTit) revTit.textContent = titVal || '-';
-            if (revSev) revSev.textContent = sevVal || 'MEDIUM';
-            if (revAddr) revAddr.textContent = addrVal || '-';
-            if (revCoords) {
-                const latN = parseFloat(latVal);
-                const lonN = parseFloat(lngVal);
-                revCoords.textContent = (!isNaN(latN) && !isNaN(lonN) && (latN !== 0 || lonN !== 0))
-                    ? `${latN.toFixed(6)}, ${lonN.toFixed(6)}`
-                    : 'Location not tagged';
-            }
-            if (revPhoto) {
-                revPhoto.textContent = (photoInput && photoInput.files && photoInput.files[0]) ? `Selected (${photoInput.files[0].name})` : 'No photo chosen';
-            }
         }
 
         currentStep = step;
@@ -2289,19 +2809,10 @@ function escapeHTML(value) {
 
     // Step navigation buttons
     const btnNext1 = document.getElementById('btnNext1');
-    const btnNext2 = document.getElementById('btnNext2');
-    const btnNext3 = document.getElementById('btnNext3');
     const btnPrev2 = document.getElementById('btnPrev2');
-    const btnPrev3 = document.getElementById('btnPrev3');
-    const btnPrev4 = document.getElementById('btnPrev4');
 
     if (btnNext1) btnNext1.addEventListener('click', () => goToStep(2));
-    if (btnNext2) btnNext2.addEventListener('click', () => goToStep(3));
-    if (btnNext3) btnNext3.addEventListener('click', () => goToStep(4));
-
     if (btnPrev2) btnPrev2.addEventListener('click', () => goToStep(1));
-    if (btnPrev3) btnPrev3.addEventListener('click', () => goToStep(2));
-    if (btnPrev4) btnPrev4.addEventListener('click', () => goToStep(3));
 
     // Allow clicking on previous completed step nodes
     for (let i = 1; i <= totalSteps; i++) {
@@ -2310,6 +2821,14 @@ function escapeHTML(value) {
             node.addEventListener('click', () => {
                 if (i <= currentStep) goToStep(i);
             });
+        }
+    }
+
+    // Auto-detect GPS silently in background so Step 2 is ready immediately
+    if (navigator.geolocation && typeof getCurrentLocation === 'function') {
+        const lat = document.getElementById('latitude');
+        if (!lat || !lat.value) {
+            setTimeout(() => getCurrentLocation(), 400);
         }
     }
 

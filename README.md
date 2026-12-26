@@ -40,15 +40,17 @@ Municipalities often face delayed issue resolution because citizen complaints la
 
 | Category | Features |
 | :--- | :--- |
-| **📍 Geotagging & Mapping** | Automatic browser geolocation detection, reverse geocoding with OpenStreetMap Nominatim, manual address search proxy, and Leaflet interactive map integration. |
+| **📍 Geotagging & Satellite Mapping** | Automatic background browser geolocation detection, reverse geocoding with OpenStreetMap Nominatim, manual address search proxy, and Leaflet interactive **Esri Satellite + Street** map integration. |
+| **🤖 AI Photo Validation & Auto-Fill** | In-browser **TensorFlow.js (`COCO-SSD` + `MobileNet`)** and optional **Gemini Vision** (`/api/analyze-image`) validate photos, reject unrelated/selfie uploads, flag category mismatches, and auto-fill form details in a fast **2-Step Snap & Submit** flow. |
 | **🛡️ Smarter Duplicate Confirmation** | Detects existing reports within a 50-meter radius and opens a confirmation modal: allows the citizen to upvote the existing report to boost visibility or proceed with a separate submission. |
 | **📸 Camera Capture & Watermarking** | Direct in-browser device camera streaming with switchable front/back cameras. Automatically stamps real-time GPS coordinates, reverse-geocoded address, and timestamps directly onto photo evidence via HTML5 Canvas. |
+| **👤 Profiles, Preset Avatars & Help** | Editable citizen profiles with 7 built-in SVG avatars, photo removal, and a dedicated **Help & Support** page (`help.html`) with FAQs, helplines, accessibility, and privacy info. |
 | **📱 Progressive Web App (PWA)** | Installable web application with `manifest.json`, responsive SVG/PNG icons, and offline caching via Service Worker (`sw.js`). |
 | **🌓 Dark Mode & Skeleton Loaders** | Full light/dark mode theme toggle with zero-flicker initialization, system theme detection, and smooth animated shimmer skeleton loaders while fetching issue cards. |
 | **💬 Citizen Engagement** | One-click issue upvoting to elevate priority, plus a real-time commenting thread per issue. |
 | **🌐 Multilingual Support** | Instant client-side translation across 12 Indian languages: English, हिन्दी, ಕನ್ನಡ, தமிழ், తెలుగు, বাংলা, मराठी, ગુજરાતી, ਪੰਜਾਬੀ, മലയാളം, اردو, and ଓଡ଼ିଆ. |
 | **🔐 Secure Authentication** | Password hashing with `bcryptjs`, JWT session tokens, 6-digit email OTP verification, and secure password reset flow via Nodemailer. |
-| **📊 Admin Control Room** | Issue triage panel displaying status metrics, category filters, and quick status workflow toggles (`OPEN` ➔ `IN_PROGRESS` ➔ `RESOLVED`). |
+| **📊 Admin Control Room** | Issue triage panel displaying status metrics, category filters, quick status workflow toggles (`OPEN` ➔ `IN_PROGRESS` ➔ `RESOLVED`), and automatic citizen email alerts on resolution. |
 
 ---
 

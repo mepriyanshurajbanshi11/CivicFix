@@ -447,6 +447,20 @@ function renderIssues(issues) {
                             📅 ${formatDate(issue.created_at)}
                         </p>
 
+                        ${
+                            issue.assigned_to
+                                ? `
+                                    <div class="assigned-worker-box" style="margin-top: 8px;">
+                                        <div>👷 <strong>Assigned:</strong> ${escapeHtml(issue.assigned_to)} ${issue.assigned_phone ? `(<a href="https://wa.me/${escapeHtml(issue.assigned_phone.replace(/\D/g, ''))}?text=${encodeURIComponent(`Hi ${issue.assigned_to}, following up on CivicFix issue #${issue.id}: ${issue.title || ''}`)}" target="_blank" rel="noopener" style="color:#22c55e;">💬 WhatsApp ${escapeHtml(issue.assigned_phone)}</a>)` : ''}</div>
+                                        <div class="work-progress-row">
+                                            <div class="work-progress-track"><div class="work-progress-fill" style="width:${Number(issue.work_progress || 0)}%;"></div></div>
+                                            <span>${Number(issue.work_progress || 0)}%</span>
+                                        </div>
+                                    </div>
+                                `
+                                : ''
+                        }
+
                         <div style="margin-top: 10px; margin-bottom: 8px;">
                             <a href="/issue.html?id=${issue.id}" style="color: var(--primary, #0284c7); font-size: 13.5px; font-weight: 700; text-decoration: none;">
                                 🔍 View Details & Community Timeline &rarr;
@@ -458,18 +472,27 @@ function renderIssues(issues) {
                             class="admin-action-buttons">
 
                             ${
-                                !isInProgress
+                                !isInProgress && !isResolved
                                     ? `
                                         <button
                                             type="button"
                                             class="auth-button"
                                             style="background: #f59e0b; border-color: #f59e0b; color: white;"
-                                            onclick="updateStatus(
-                                                ${issue.id},
-                                                'IN_PROGRESS',
-                                                this
-                                            )">
+                                            onclick="openAssignForIssue(${issue.id}, '', '', 25, this)">
                                             ⏳ Mark In Progress
+                                        </button>
+                                    `
+                                    : ''
+                            }
+                            ${
+                                isInProgress
+                                    ? `
+                                        <button
+                                            type="button"
+                                            class="auth-button"
+                                            style="background: #0284c7; border-color: #0284c7; color: white;"
+                                            onclick="openAssignForIssue(${issue.id}, '${escapeHtml(issue.assigned_to || '')}', '${escapeHtml(issue.assigned_phone || '')}', ${Number(issue.work_progress || 25)}, this)">
+                                            👷 Update Assignee / Progress
                                         </button>
                                     `
                                     : ''
@@ -539,7 +562,8 @@ function renderIssues(issues) {
 async function updateStatus(
     issueId,
     status,
-    button
+    button,
+    extraPayload = {}
 ) {
 
     const originalText =
@@ -568,7 +592,8 @@ async function updateStatus(
                     },
 
                     body: JSON.stringify({
-                        status
+                        status,
+                        ...extraPayload
                     })
                 }
             );
@@ -614,6 +639,21 @@ async function updateStatus(
     }
 }
 window.updateStatus = updateStatus;
+
+function openAssignForIssue(issueId, currentAssignee, currentPhone, currentProgress, button) {
+    if (typeof window.openAssignWorkModal !== 'function') {
+        return updateStatus(issueId, 'IN_PROGRESS', button);
+    }
+    window.openAssignWorkModal({
+        currentAssignee,
+        currentPhone,
+        currentProgress,
+        onConfirm: async (payload) => {
+            await updateStatus(issueId, 'IN_PROGRESS', button, payload);
+        }
+    });
+}
+window.openAssignForIssue = openAssignForIssue;
 
 
 // =========================

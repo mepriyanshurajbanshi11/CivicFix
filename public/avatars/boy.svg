@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs><clipPath id="c"><circle cx="60" cy="60" r="58"/></clipPath></defs>
+  <circle cx="60" cy="60" r="58" fill="#DCFCE7"/>
+  <g clip-path="url(#c)">
+    <!-- Hoodie with drawstrings (10-19 Teen Boy) -->
+    <path d="M22 120c4-22 18-32 38-32s34 10 38 32" fill="#22C55E"/>
+    <path d="M36 90c6-5 15-7 24-7s18 2 24 7c-5 8-14 13-24 13s-19-5-24-13z" fill="#16A34A"/>
+    <line x1="51" y1="98" x2="51" y2="112" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="69" y1="98" x2="69" y2="112" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="51" cy="112" r="2.2" fill="#FFFFFF"/>
+    <circle cx="69" cy="112" r="2.2" fill="#FFFFFF"/>
+    <!-- Neck & Shadow -->
+    <rect x="52" y="74" width="16" height="16" rx="6" fill="#FDBA74"/>
+    <path d="M52 78c5 3 11 3 16 0v4c-5 2-11 2-16 0z" fill="#FB923C" opacity="0.5"/>
+    <!-- Ears -->
+    <circle cx="34" cy="56" r="7" fill="#FED7AA"/>
+    <circle cx="34" cy="56" r="3.6" fill="#FDBA74"/>
+    <circle cx="86" cy="56" r="7" fill="#FED7AA"/>
+    <circle cx="86" cy="56" r="3.6" fill="#FDBA74"/>
+    <!-- Teen Face -->
+    <circle cx="60" cy="54" r="25" fill="#FED7AA"/>
+    <!-- Messy Teen Hair -->
+    <path d="M34 51c0-20 12-32 27-32 16 0 26 12 26 31-4-6-9-9-15-9-4 0-8 3-13 3-6 0-11-4-16-2-4 2-7 5-9 9z" fill="#5C3A21"/>
+    <path d="M40 24c-4-2-7 1-8 4 4-1 7 0 9 2z" fill="#5C3A21"/>
+    <!-- Eyebrows, Eyes, Nose, Blush, Smile -->
+    <path d="M44 46c3-2 7-2 9 0M67 46c3-2 7-2 9 0" stroke="#451A03" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <circle cx="49" cy="53" r="3.2" fill="#291D16"/>
+    <circle cx="71" cy="53" r="3.2" fill="#291D16"/>
+    <circle cx="50" cy="52" r="1" fill="#FFFFFF"/>
+    <circle cx="72" cy="52" r="1" fill="#FFFFFF"/>
+    <ellipse cx="42" cy="60" rx="4" ry="2.2" fill="#FCA5A5" opacity="0.65"/>
+    <ellipse cx="78" cy="60" rx="4" ry="2.2" fill="#FCA5A5" opacity="0.65"/>
+    <path d="M59 55c-2 3-1 5 2 5" stroke="#EA580C" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M53 65c4 4 10 4 14 0" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

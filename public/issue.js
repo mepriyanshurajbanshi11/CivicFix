@@ -287,6 +287,25 @@ async function loadIssue() {
                     )}
                 </p>
 
+                ${
+                    (issue.assigned_to || issue.status === 'IN_PROGRESS' || issue.status === 'RESOLVED')
+                        ? `
+                            <p style="grid-column: 1 / -1;">
+                                <strong>👷 Responsible Person &amp; Work Progress</strong><br>
+                                ${
+                                    issue.assigned_to
+                                        ? `<span>${escapeHTML(issue.assigned_to)}</span>${issue.assigned_phone ? ` &bull; <a href="https://wa.me/${escapeHTML(issue.assigned_phone.replace(/\D/g, ''))}?text=${encodeURIComponent(`Hi ${issue.assigned_to}, I am contacting you regarding CivicFix issue #${issue.id}: ${issue.title || ''}`)}" target="_blank" rel="noopener" style="color: #22c55e; font-weight: 700;">💬 WhatsApp (${escapeHTML(issue.assigned_phone)}) ↗</a>` : ''}`
+                                        : '<span style="color: var(--muted);">Not yet assigned</span>'
+                                }
+                                <div class="work-progress-row" style="margin-top: 8px;">
+                                    <div class="work-progress-track"><div class="work-progress-fill" style="width:${issue.status === 'RESOLVED' ? 100 : Number(issue.work_progress || 0)}%;"></div></div>
+                                    <strong>${issue.status === 'RESOLVED' ? 100 : Number(issue.work_progress || 0)}%</strong>
+                                </div>
+                            </p>
+                        `
+                        : ''
+                }
+
             </div>
 
             <div
@@ -335,7 +354,7 @@ async function loadIssue() {
                     user && user.role === 'ADMIN'
                         ? `
                             ${
-                                issue.status !== 'IN_PROGRESS'
+                                issue.status !== 'IN_PROGRESS' && issue.status !== 'RESOLVED'
                                     ? `
                                         <button
                                             id="adminProgressBtn"
@@ -343,6 +362,19 @@ async function loadIssue() {
                                             style="background: #f59e0b; border-color: #f59e0b; color: white;"
                                             type="button">
                                             ⏳ Mark In Progress
+                                        </button>
+                                    `
+                                    : ''
+                            }
+                            ${
+                                issue.status === 'IN_PROGRESS'
+                                    ? `
+                                        <button
+                                            id="adminUpdateAssignBtn"
+                                            class="auth-button"
+                                            style="background: #0284c7; border-color: #0284c7; color: white;"
+                                            type="button">
+                                            👷 Update Assignee / Progress
                                         </button>
                                     `
                                     : ''
@@ -434,12 +466,36 @@ async function loadIssue() {
 
         if (user && user.role === 'ADMIN') {
             const adminProgressBtn = document.getElementById('adminProgressBtn');
+            const adminUpdateAssignBtn = document.getElementById('adminUpdateAssignBtn');
             const adminResolvedBtn = document.getElementById('adminResolvedBtn');
             const adminReopenBtn = document.getElementById('adminReopenBtn');
             const adminDeleteBtn = document.getElementById('adminDeleteBtn');
 
             if (adminProgressBtn) {
-                adminProgressBtn.addEventListener('click', () => adminChangeStatus('IN_PROGRESS', adminProgressBtn));
+                adminProgressBtn.addEventListener('click', () => {
+                    if (typeof window.openAssignWorkModal === 'function') {
+                        window.openAssignWorkModal({
+                            currentAssignee: issue.assigned_to || '',
+                            currentPhone: issue.assigned_phone || '',
+                            currentProgress: issue.work_progress || 25,
+                            onConfirm: (payload) => adminChangeStatus('IN_PROGRESS', adminProgressBtn, payload)
+                        });
+                    } else {
+                        adminChangeStatus('IN_PROGRESS', adminProgressBtn);
+                    }
+                });
+            }
+            if (adminUpdateAssignBtn) {
+                adminUpdateAssignBtn.addEventListener('click', () => {
+                    if (typeof window.openAssignWorkModal === 'function') {
+                        window.openAssignWorkModal({
+                            currentAssignee: issue.assigned_to || '',
+                            currentPhone: issue.assigned_phone || '',
+                            currentProgress: issue.work_progress || 25,
+                            onConfirm: (payload) => adminChangeStatus('IN_PROGRESS', adminUpdateAssignBtn, payload)
+                        });
+                    }
+                });
             }
             if (adminResolvedBtn) {
                 adminResolvedBtn.addEventListener('click', () => adminChangeStatus('RESOLVED', adminResolvedBtn));
@@ -1150,7 +1206,7 @@ async function deleteIssue() {
 // ADMIN STATUS & DELETE
 // =========================
 
-async function adminChangeStatus(status, button) {
+async function adminChangeStatus(status, button, extraPayload = {}) {
     const originalText = button ? button.textContent : '';
     if (button) {
         button.disabled = true;
@@ -1164,7 +1220,7 @@ async function adminChangeStatus(status, button) {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
             },
-            body: JSON.stringify({ status })
+            body: JSON.stringify({ status, ...extraPayload })
         });
 
         const data = await response.json();

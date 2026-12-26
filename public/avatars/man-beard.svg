@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs><clipPath id="c"><circle cx="60" cy="60" r="58"/></clipPath></defs>
+  <circle cx="60" cy="60" r="58" fill="#DBEAFE"/>
+  <g clip-path="url(#c)">
+    <!-- Collared Shirt (25-50 Adult Man with Beard & Mustache) -->
+    <path d="M20 120c5-24 20-34 40-34s35 10 40 34" fill="#1E40AF"/>
+    <path d="M46 86l14 14 14-14" fill="#FFFFFF"/>
+    <path d="M46 86l7 11 7-6 7 6 7-11" fill="#93C5FD"/>
+    <!-- Neck -->
+    <rect x="51" y="73" width="18" height="16" rx="6" fill="#FDBA74"/>
+    <!-- Ears -->
+    <circle cx="34" cy="55" r="7" fill="#FED7AA"/>
+    <circle cx="34" cy="55" r="3.5" fill="#FDBA74"/>
+    <circle cx="86" cy="55" r="7" fill="#FED7AA"/>
+    <circle cx="86" cy="55" r="3.5" fill="#FDBA74"/>
+    <!-- Adult Face -->
+    <rect x="35" y="27" width="50" height="54" rx="23" fill="#FED7AA"/>
+    <!-- Styled Adult Hair -->
+    <path d="M35 46c1-17 12-26 25-26 14 0 24 9 25 26-6-6-15-9-25-9s-19 3-25 9z" fill="#1E293B"/>
+    <!-- Eyebrows, Eyes, Nose -->
+    <path d="M44 45h10M66 45h10" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="49" cy="51" r="3" fill="#0F172A"/>
+    <circle cx="71" cy="51" r="3" fill="#0F172A"/>
+    <circle cx="50" cy="50" r="0.9" fill="#FFFFFF"/>
+    <circle cx="72" cy="50" r="0.9" fill="#FFFFFF"/>
+    <path d="M59 52c-2 4-1 6 2 6" stroke="#EA580C" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <!-- Full Beard + Distinct Mustache -->
+    <path d="M35 55c1 17 11 27 25 27s24-10 25-27c-4 7-11 11-25 11s-21-4-25-11z" fill="#1E293B"/>
+    <path d="M45 62c4-4 10-4 15-1 5-3 11-3 15 1-4 3-9 4-15 2-6 2-11 1-15-2z" fill="#0F172A"/>
+    <path d="M53 68c4 3 10 3 14 0" stroke="#FED7AA" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

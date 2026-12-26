@@ -23,8 +23,8 @@ if (!JWT_SECRET) {
 }
 
 const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 10,
+    windowMs: 10 * 60 * 1000,
+    max: 50,
     standardHeaders: true,
     legacyHeaders: false,
     message: {
@@ -37,6 +37,7 @@ const authLimiter = rateLimit({
 // BASIC SETUP
 // =========================
 
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json());
 
@@ -51,14 +52,19 @@ app.use(
 // UPLOADS
 // =========================
 
-const uploadsDir =
-    path.join(__dirname, 'uploads');
+const uploadsDir = process.env.VERCEL
+    ? '/tmp/uploads'
+    : path.join(__dirname, 'uploads');
 
-if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(
-        uploadsDir,
-        { recursive: true }
-    );
+try {
+    if (!fs.existsSync(uploadsDir)) {
+        fs.mkdirSync(
+            uploadsDir,
+            { recursive: true }
+        );
+    }
+} catch (err) {
+    console.warn('Could not create uploads directory:', err.message);
 }
 
 app.use(
@@ -1360,14 +1366,13 @@ app.get(
                 const data = await nomRes.json();
                 if (data && data.address) {
                     const a = data.address;
-                    const place = a.amenity || a.building || a.leisure || a.tourism || a.office || a.shop || '';
-                    const road = a.road || a.pedestrian || a.street || '';
+                    const road = a.road || a.pedestrian || a.street || a.residential || '';
                     const locality = a.suburb || a.neighbourhood || a.village || a.city_district || '';
                     const city = a.city || a.town || a.county || '';
                     const state = a.state || '';
                     const postcode = a.postcode || '';
 
-                    const parts = [place, road, locality, city, state, postcode].filter(Boolean);
+                    const parts = [road, locality, city, state, postcode].filter(Boolean);
                     if (parts.length >= 2) {
                         const address = sanitizeAddress(parts.join(', '));
                         console.log(`[ReverseGeocode] Nominatim resolved: ${address}`);
@@ -1636,6 +1641,140 @@ app.get(
         return res.status(404).json({
             error: 'Location not found'
         });
+    }
+);
+
+
+// =========================
+// AI IMAGE ANALYSIS (GEMINI VISION)
+// =========================
+
+const aiMemoryUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (req, file, cb) => {
+        if (!file.mimetype || !file.mimetype.startsWith('image/')) {
+            return cb(new Error('Only image files are allowed for AI analysis'));
+        }
+        cb(null, true);
+    }
+});
+
+const ALLOWED_AI_CATEGORIES = new Set([
+    'ROAD_DAMAGE',
+    'POTHOLE',
+    'STREETLIGHT',
+    'GARBAGE',
+    'DRAINAGE',
+    'WATER_LEAK',
+    'OTHER'
+]);
+const ALLOWED_AI_SEVERITIES = new Set(['LOW', 'MEDIUM', 'HIGH']);
+
+app.post(
+    '/api/analyze-image',
+    authenticate,
+    aiMemoryUpload.single('image'),
+    async (req, res) => {
+        try {
+            if (!req.file) {
+                return res.status(400).json({ error: 'No image file provided' });
+            }
+
+            const aiEnabled = process.env.ENABLE_AI_ANALYSIS !== 'false';
+            const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+
+            if (!aiEnabled || !apiKey || apiKey === 'your_gemini_api_key_here') {
+                return res.json({
+                    enabled: false,
+                    message: 'AI image analysis is disabled or GEMINI_API_KEY is not configured.'
+                });
+            }
+
+            const base64Data = req.file.buffer.toString('base64');
+            const mimeType = req.file.mimetype || 'image/jpeg';
+
+            const prompt = [
+                'You are an AI assistant for CivicFix, a municipal civic issue reporting app.',
+                'Analyze this uploaded photo and return ONLY a valid JSON object with these exact keys:',
+                '- isValidCivicIssue (boolean): true if the image shows a real-world public/civic infrastructure, road, sanitation, streetlight, drainage, or water issue; false if it is a selfie, indoor desk, meme, blank screen, or unrelated photo.',
+                '- category (string): MUST be one of: ROAD_DAMAGE, POTHOLE, STREETLIGHT, GARBAGE, DRAINAGE, WATER_LEAK, OTHER.',
+                '- severity (string): MUST be one of: LOW, MEDIUM, HIGH.',
+                '- title (string): short clear issue title (max 80 chars). Empty string if isValidCivicIssue is false.',
+                '- description (string): concise 1-2 sentence description of the visible hazard. Empty string if isValidCivicIssue is false.',
+                '- confidence (number): value between 0 and 1.',
+                '- reason (string): brief 1-sentence explanation of what was detected in the photo.'
+            ].join('\n');
+
+            const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            const aiResponse = await fetch(geminiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [
+                        {
+                            parts: [
+                                { text: prompt },
+                                {
+                                    inline_data: {
+                                        mime_type: mimeType,
+                                        data: base64Data
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    generationConfig: {
+                        responseMimeType: 'application/json',
+                        temperature: 0.2
+                    }
+                })
+            });
+
+            if (!aiResponse.ok) {
+                const errText = await aiResponse.text().catch(() => '');
+                console.error('Gemini Vision API error:', aiResponse.status, errText);
+                return res.json({
+                    enabled: false,
+                    message: 'AI analysis is temporarily unavailable. You can fill in the details manually.'
+                });
+            }
+
+            const aiPayload = await aiResponse.json();
+            const rawText = aiPayload?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) {
+                return res.json({
+                    enabled: false,
+                    message: 'AI could not parse the image. Please fill in the details manually.'
+                });
+            }
+
+            const parsed = JSON.parse(rawText);
+            const isValid = Boolean(parsed.isValidCivicIssue);
+            const category = ALLOWED_AI_CATEGORIES.has(parsed.category) ? parsed.category : 'OTHER';
+            const severity = ALLOWED_AI_SEVERITIES.has(parsed.severity) ? parsed.severity : 'MEDIUM';
+            const confidence = Math.max(0, Math.min(1, Number(parsed.confidence) || 0.75));
+
+            return res.json({
+                enabled: true,
+                analysis: {
+                    isValidCivicIssue: isValid,
+                    category,
+                    severity,
+                    title: isValid ? String(parsed.title || '').slice(0, 150) : '',
+                    description: isValid ? String(parsed.description || '').slice(0, 500) : '',
+                    confidence,
+                    reason: String(parsed.reason || '')
+                }
+            });
+        } catch (err) {
+            console.error('Error in /api/analyze-image:', err);
+            return res.json({
+                enabled: false,
+                message: 'AI analysis unavailable right now. You can fill in the details manually.'
+            });
+        }
     }
 );
 
@@ -2339,7 +2478,7 @@ app.put(
             (err, result) => {
 
                 if (err) {
-
+                    console.error('[AdminStatus] DB error:', err);
                     return res.status(500).json({
                         error:
                             'Failed to update status'
@@ -2875,7 +3014,10 @@ app.put(
 
 
         const {
-            status
+            status,
+            assigned_to,
+            assigned_phone,
+            work_progress
         } = req.body;
 
 
@@ -2899,19 +3041,43 @@ app.put(
 
         }
 
+        let updateSql = `UPDATE issues SET status = ? WHERE id = ?`;
+        let updateParams = [status, req.params.id];
+
+        if (status === 'IN_PROGRESS') {
+            const hasAssignee = typeof assigned_to === 'string' && assigned_to.trim().length > 0;
+            const cleanAssignee = hasAssignee ? assigned_to.trim().slice(0, 100) : null;
+            const cleanPhone = (typeof assigned_phone === 'string' && assigned_phone.trim())
+                ? assigned_phone.trim().slice(0, 30)
+                : null;
+            const parsedProgress = Number(work_progress);
+            const cleanProgress = Number.isFinite(parsedProgress)
+                ? Math.max(0, Math.min(100, Math.round(parsedProgress)))
+                : 25;
+
+            if (hasAssignee) {
+                updateSql = `UPDATE issues SET status = ?, assigned_to = ?, assigned_phone = ?, work_progress = ? WHERE id = ?`;
+                updateParams = [status, cleanAssignee, cleanPhone, cleanProgress, req.params.id];
+            } else {
+                updateSql = `UPDATE issues SET status = ?, work_progress = ? WHERE id = ?`;
+                updateParams = [status, cleanProgress, req.params.id];
+            }
+        } else if (status === 'RESOLVED') {
+            updateSql = `UPDATE issues SET status = ?, work_progress = 100 WHERE id = ?`;
+            updateParams = [status, req.params.id];
+        } else if (status === 'OPEN') {
+            updateSql = `UPDATE issues SET status = ?, assigned_to = NULL, assigned_phone = NULL, work_progress = 0 WHERE id = ?`;
+            updateParams = [status, req.params.id];
+        }
+
 
         db.query(
-            `UPDATE issues
-             SET status = ?
-             WHERE id = ?`,
-            [
-                status,
-                req.params.id
-            ],
+            updateSql,
+            updateParams,
             (err, result) => {
 
                 if (err) {
-
+                    console.error('[AdminStatus] DB error:', err);
                     return res.status(500).json({
                         error:
                             'Failed to update status'
@@ -2936,6 +3102,32 @@ app.put(
                     message:
                         `Status changed to ${status}`
                 });
+
+                // Send non-blocking email notification to citizen on IN_PROGRESS / RESOLVED
+                if ((status === 'IN_PROGRESS' || status === 'RESOLVED') && process.env.EMAIL_USER && process.env.EMAIL_PASSWORD) {
+                    db.query(
+                        `SELECT u.email, u.name, i.title, i.address
+                         FROM issues i
+                         JOIN users u ON i.user_id = u.id
+                         WHERE i.id = ? LIMIT 1`,
+                        [req.params.id],
+                        async (infoErr, infoRows) => {
+                            if (infoErr || !infoRows || !infoRows.length) return;
+                            const { email, name, title, address } = infoRows[0];
+                            if (!email) return;
+                            try {
+                                await transporter.sendMail({
+                                    from: `"CivicFix" <${process.env.EMAIL_USER}>`,
+                                    to: email,
+                                    subject: `CivicFix Update: "${title}" is now ${status.replace('_', ' ')}`,
+                                    text: `Hi ${name || 'Citizen'},\n\nYour reported issue "${title}"${address ? ` (${address})` : ''} has been updated to: ${status.replace('_', ' ')}.\n\nThank you for helping improve your community!\n— CivicFix Team`
+                                });
+                            } catch (mailErr) {
+                                console.warn('[StatusMail] Failed to send notification:', mailErr.message);
+                            }
+                        }
+                    );
+                }
 
             }
         );
@@ -3079,6 +3271,26 @@ app.put(
                     null;
 
 
+                const ALLOWED_PRESET_AVATARS = new Set([
+                    '/avatars/boy.svg',
+                    '/avatars/man-beard.svg',
+                    '/avatars/man-clean.svg',
+                    '/avatars/girl.svg',
+                    '/avatars/lady.svg',
+                    '/avatars/old-man.svg',
+                    '/avatars/old-woman.svg'
+                ]);
+
+                const wantsRemovePhoto =
+                    req.body &&
+                    req.body.removePhoto === 'true';
+                const presetAvatar =
+                    req.body &&
+                    typeof req.body.presetAvatar === 'string' &&
+                    ALLOWED_PRESET_AVATARS.has(req.body.presetAvatar.trim())
+                        ? req.body.presetAvatar.trim()
+                        : null;
+
                 let newPhoto =
                     oldPhoto;
 
@@ -3087,6 +3299,14 @@ app.put(
 
                     newPhoto =
                         `/uploads/${req.file.filename}`;
+
+                } else if (presetAvatar) {
+
+                    newPhoto = presetAvatar;
+
+                } else if (wantsRemovePhoto) {
+
+                    newPhoto = null;
 
                 }
 
@@ -3151,11 +3371,12 @@ app.put(
                         }
 
 
-                        // Remove old photo after
-                        // the new one is saved.
+                        // Remove old uploaded photo after
+                        // the new one is saved or removed (never delete preset avatars).
                         if (
-                            req.file &&
-                            oldPhoto
+                            (req.file || presetAvatar || wantsRemovePhoto) &&
+                            oldPhoto &&
+                            oldPhoto.startsWith('/uploads/')
                         ) {
 
                             const oldFile =
@@ -3287,17 +3508,21 @@ app.use(
 // START SERVER
 // =========================
 
-app.listen(
-    PORT,
-    () => {
+if (require.main === module) {
+    app.listen(
+        PORT,
+        () => {
 
-        console.log(
-            `CivicFix running on http://localhost:${PORT}`
-        );
+            console.log(
+                `CivicFix running on http://localhost:${PORT}`
+            );
 
-        console.log(
-            'Photo upload is enabled.'
-        );
+            console.log(
+                'Photo upload is enabled.'
+            );
 
-    }
-);
+        }
+    );
+}
+
+module.exports = app;

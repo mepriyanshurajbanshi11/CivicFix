@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs><clipPath id="c"><circle cx="60" cy="60" r="58"/></clipPath></defs>
+  <circle cx="60" cy="60" r="58" fill="#FCE7F3"/>
+  <g clip-path="url(#c)">
+    <!-- Cute Teen Top (10-19 Girl) -->
+    <path d="M24 120c4-22 17-32 36-32s32 10 36 32" fill="#EC4899"/>
+    <path d="M48 88c4 5 8 7 12 7s8-2 12-7" fill="#FBCFE8"/>
+    <!-- Pigtails -->
+    <circle cx="28" cy="55" r="11" fill="#451A03"/>
+    <circle cx="92" cy="55" r="11" fill="#451A03"/>
+    <circle cx="34" cy="46" r="3.5" fill="#F43F5E"/>
+    <circle cx="86" cy="46" r="3.5" fill="#F43F5E"/>
+    <!-- Neck -->
+    <rect x="52" y="74" width="16" height="16" rx="6" fill="#FDBA74"/>
+    <!-- Ears -->
+    <circle cx="35" cy="56" r="6.5" fill="#FED7AA"/>
+    <circle cx="35" cy="56" r="3.3" fill="#FDBA74"/>
+    <circle cx="85" cy="56" r="6.5" fill="#FED7AA"/>
+    <circle cx="85" cy="56" r="3.3" fill="#FDBA74"/>
+    <!-- Teen Face -->
+    <circle cx="60" cy="54" r="24" fill="#FED7AA"/>
+    <!-- Bangs -->
+    <path d="M36 49c3-16 12-25 24-25s21 9 24 25c-7-7-15-10-24-10s-17 3-24 10z" fill="#451A03"/>
+    <!-- Eyebrows, Eyes, Nose, Blush, Smile -->
+    <path d="M44 47c3-2 7-2 9 0M67 47c3-2 7-2 9 0" stroke="#451A03" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <circle cx="49" cy="54" r="3" fill="#1E293B"/>
+    <circle cx="71" cy="54" r="3" fill="#1E293B"/>
+    <circle cx="50" cy="53" r="1" fill="#FFFFFF"/>
+    <circle cx="72" cy="53" r="1" fill="#FFFFFF"/>
+    <ellipse cx="42" cy="60" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7"/>
+    <ellipse cx="78" cy="60" rx="4" ry="2.2" fill="#FDA4AF" opacity="0.7"/>
+    <path d="M59 56c-2 3-1 5 2 5" stroke="#EA580C" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+    <path d="M53 66c4 4 10 4 14 0" stroke="#BE185D" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
