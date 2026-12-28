@@ -35,89 +35,91 @@
 
     <div class="auth-container landing-page-container">
 
-        <div class="auth-lang-picker notranslate" translate="no">
-            <button
-                type="button"
-                id="themeToggleBtn"
-                class="theme-toggle-btn"
-                title="Toggle Dark / Light Mode"
-                aria-label="Toggle Dark / Light Mode"
-            >
-            </button>
-            <div class="lang-selector-container">
-                <div class="lang-select-wrapper">
-                    <svg class="lang-globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="2" y1="12" x2="22" y2="12"></line>
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10z"></path>
-                    </svg>
-                    <select class="lang-select notranslate" aria-label="Choose Language">
-                        <option value="en">English</option>
-                        <option value="hi">हिन्दी (Hindi)</option>
-                        <option value="bn">বাংলা (Bengali)</option>
-                        <option value="mr">मराठी (Marathi)</option>
-                        <option value="te">తెలుగు (Telugu)</option>
-                        <option value="ta">தமிழ் (Tamil)</option>
-                        <option value="gu">ગુજરાતી (Gujarati)</option>
-                        <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
-                        <option value="ur">اردو (Urdu)</option>
-                        <option value="kn">ಕನ್ನಡ (Kannada)</option>
-                        <option value="ml">മലയാളം (Malayalam)</option>
-                        <option value="or">ଓଡ଼ିଆ (Odia)</option>
-                    </select>
-                    <svg class="lang-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </div>
+        <!-- TOP NAVBAR -->
+        <nav class="landing-navbar" aria-label="Primary Navigation">
+            <a href="/" class="landing-nav-brand">
+                <img src="/icons/civicfix-logo.png" alt="CivicFix" class="landing-nav-logo">
+                <span>Civic<strong>Fix</strong></span>
+            </a>
+
+            <div class="landing-nav-links">
+                <a href="help.html">How It Works</a>
+                <a href="issues.html?view=map">Live Map</a>
             </div>
-        </div>
+
+            <div class="landing-nav-right notranslate" translate="no">
+                <button
+                    type="button"
+                    id="themeToggleBtn"
+                    class="theme-toggle-btn"
+                    title="Toggle Dark / Light Mode"
+                    aria-label="Toggle Dark / Light Mode"
+                >
+                </button>
+                <div class="lang-selector-container">
+                    <div class="lang-select-wrapper">
+                        <svg class="lang-globe-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10z"></path>
+                        </svg>
+                        <select class="lang-select notranslate" aria-label="Choose Language">
+                            <option value="en">English</option>
+                            <option value="hi">हिन्दी (Hindi)</option>
+                            <option value="bn">বাংলা (Bengali)</option>
+                            <option value="mr">मराठी (Marathi)</option>
+                            <option value="te">తెలుగు (Telugu)</option>
+                            <option value="ta">தமிழ் (Tamil)</option>
+                            <option value="gu">ગુજરાતી (Gujarati)</option>
+                            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                            <option value="ur">اردو (Urdu)</option>
+                            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                            <option value="ml">മലയാളം (Malayalam)</option>
+                            <option value="or">ଓଡ଼ିଆ (Odia)</option>
+                        </select>
+                        <svg class="lang-arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </div>
+                </div>
+                <a href="#loginEmail" class="landing-nav-login">Login</a>
+            </div>
+        </nav>
 
         <div class="landing-split-layout">
 
-            <!-- LEFT: PROBLEM STORY, WHO IT HELPS & HOW IT WORKS -->
+            <!-- LEFT: HERO STORY -->
             <section class="landing-hero-panel" aria-label="About CivicFix">
-                <div class="landing-badge-row">
-                    <span class="landing-pill">🚦 Smart Civic Issue Tracker</span>
-                    <span class="landing-pill secondary">🤖 AI-Verified • 🛰️ Satellite GIS</span>
-                </div>
-
                 <h1 class="landing-title">
-                    Report &amp; Fix Neighborhood Hazards in <span>20 Seconds</span>.
+                    Fix Your Neighborhood<br>
+                    in <span>20 Seconds</span>
                 </h1>
 
                 <p class="landing-subtitle">
-                    Municipal complaints often fail because of vague addresses, duplicate tickets, and unverified photos.
-                    <strong>CivicFix</strong> connects <strong>citizens</strong> and <strong>municipal teams</strong> with GPS-watermarked proof, AI spam filtering, and live resolution tracking.
+                    Capture GPS-verified photo proof with instant AI spam filtering and real-time municipal dispatch tracking.
                 </p>
 
                 <div class="landing-cta-row">
-                    <a href="#loginEmail" class="landing-cta-primary">📸 Login &amp; Report Issue</a>
-                    <a href="issues.html" class="landing-cta-secondary">🗺️ Browse Live Issues &amp; Map</a>
-                    <a href="help.html" class="landing-cta-ghost">ℹ️ How It Works</a>
+                    <a href="#loginEmail" class="landing-cta-primary">Report an Issue &rarr;</a>
+                    <a href="issues.html?view=map" class="landing-cta-secondary">View Live Map</a>
                 </div>
 
                 <div class="landing-steps-grid">
                     <div class="landing-step-card">
-                        <div class="landing-step-num">1</div>
-                        <h3>Snap &amp; AI Verify</h3>
-                        <p>Take a photo. Canvas stamps GPS + time, while AI blocks selfies/blank pics and auto-fills details.</p>
+                        <div class="landing-step-icon green">📸</div>
+                        <h3>1. Snap &amp; AI Verify</h3>
+                        <p>Instant photo validation</p>
                     </div>
                     <div class="landing-step-card">
-                        <div class="landing-step-num">2</div>
-                        <h3>Satellite Pin &amp; 50m Dedup</h3>
-                        <p>Fine-tune on Esri Satellite view. Nearby duplicates within 50m are merged via community upvotes.</p>
+                        <div class="landing-step-icon blue">🛰️</div>
+                        <h3>2. GPS Satellite Pin</h3>
+                        <p>Auto-tags exact location</p>
                     </div>
                     <div class="landing-step-card">
-                        <div class="landing-step-num">3</div>
-                        <h3>Assign &amp; Track Live</h3>
-                        <p>Admins assign field officers with progress bars, WhatsApp contact, and email alerts on resolution.</p>
+                        <div class="landing-step-icon green">🚚</div>
+                        <h3>3. Live Worker Tracking</h3>
+                        <p>Watch crew dispatch live</p>
                     </div>
-                </div>
-
-                <div class="landing-diff-bar">
-                    <span>✓ Zero-key TensorFlow.js + Gemini AI</span>
-                    <span>✓ 12 Indian Languages</span>
-                    <span>✓ Installable Mobile PWA</span>
                 </div>
             </section>
 
