@@ -33,7 +33,7 @@
 <body>
     <a href="#loginForm" class="skip-link">Skip to login</a>
 
-    <div class="auth-container">
+    <div class="auth-container landing-page-container">
 
         <div class="auth-lang-picker notranslate" translate="no">
             <button
@@ -72,7 +72,57 @@
             </div>
         </div>
 
-        <div class="auth-card">
+        <div class="landing-split-layout">
+
+            <!-- LEFT: PROBLEM STORY, WHO IT HELPS & HOW IT WORKS -->
+            <section class="landing-hero-panel" aria-label="About CivicFix">
+                <div class="landing-badge-row">
+                    <span class="landing-pill">🚦 Smart Civic Issue Tracker</span>
+                    <span class="landing-pill secondary">🤖 AI-Verified • 🛰️ Satellite GIS</span>
+                </div>
+
+                <h1 class="landing-title">
+                    Report &amp; Fix Neighborhood Hazards in <span>20 Seconds</span>.
+                </h1>
+
+                <p class="landing-subtitle">
+                    Municipal complaints often fail because of vague addresses, duplicate tickets, and unverified photos.
+                    <strong>CivicFix</strong> connects <strong>citizens</strong> and <strong>municipal teams</strong> with GPS-watermarked proof, AI spam filtering, and live resolution tracking.
+                </p>
+
+                <div class="landing-cta-row">
+                    <a href="#loginEmail" class="landing-cta-primary">📸 Login &amp; Report Issue</a>
+                    <a href="issues.html" class="landing-cta-secondary">🗺️ Browse Live Issues &amp; Map</a>
+                    <a href="help.html" class="landing-cta-ghost">ℹ️ How It Works</a>
+                </div>
+
+                <div class="landing-steps-grid">
+                    <div class="landing-step-card">
+                        <div class="landing-step-num">1</div>
+                        <h3>Snap &amp; AI Verify</h3>
+                        <p>Take a photo. Canvas stamps GPS + time, while AI blocks selfies/blank pics and auto-fills details.</p>
+                    </div>
+                    <div class="landing-step-card">
+                        <div class="landing-step-num">2</div>
+                        <h3>Satellite Pin &amp; 50m Dedup</h3>
+                        <p>Fine-tune on Esri Satellite view. Nearby duplicates within 50m are merged via community upvotes.</p>
+                    </div>
+                    <div class="landing-step-card">
+                        <div class="landing-step-num">3</div>
+                        <h3>Assign &amp; Track Live</h3>
+                        <p>Admins assign field officers with progress bars, WhatsApp contact, and email alerts on resolution.</p>
+                    </div>
+                </div>
+
+                <div class="landing-diff-bar">
+                    <span>✓ Zero-key TensorFlow.js + Gemini AI</span>
+                    <span>✓ 12 Indian Languages</span>
+                    <span>✓ Installable Mobile PWA</span>
+                </div>
+            </section>
+
+            <!-- RIGHT: EXISTING AUTH CARD -->
+            <div class="auth-card">
 
             <div class="brand" style="text-align: center; margin-bottom: 24px;">
                 <img src="/icons/civicfix-logo.png" alt="CivicFix Logo" class="auth-logo-img">
@@ -422,6 +472,8 @@
                 </p>
 
             </div>
+
+        </div>
 
         </div>
 
